@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+dist/
+build/
+.cache/
+.env
+.env.*
+!.env.example
+next-env.d.ts
+*.tsbuildinfo
+*-debug.log*
+logs/
+*.log
+*.db
+*.db-shm
+*.db-wal

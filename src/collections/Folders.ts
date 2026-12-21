@@ -1,0 +1,23 @@
+import type { CollectionConfig } from 'payload'
+import { isPayloadAdmin } from './access'
+
+export const Folders: CollectionConfig = {
+  slug: 'folders',
+  access: {
+    create: isPayloadAdmin,
+    delete: isPayloadAdmin,
+    read: isPayloadAdmin,
+    update: isPayloadAdmin,
+  },
+  admin: {
+    useAsTitle: 'name',
+  },
+  folders: true,
+  fields: [
+    {
+      name: 'name',
+      type: 'text',
+      required: true,
+    },
+  ],
+}

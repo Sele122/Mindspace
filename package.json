@@ -1,0 +1,61 @@
+{
+  "name": "mindspace",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "payload build",
+    "start": "next start",
+    "format": "oxfmt",
+    "generate:importmap": "payload generate:importmap",
+    "generate:types": "payload generate:types",
+    "payload": "payload"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/newsreader": "^5.3.1",
+    "@payloadcms/db-sqlite": "4.0.0-beta.12",
+    "@payloadcms/next": "4.0.0-beta.12",
+    "@payloadcms/richtext-lexical": "4.0.0-beta.12",
+    "@payloadcms/translations": "4.0.0-beta.12",
+    "@payloadcms/ui": "4.0.0-beta.12",
+    "@tiptap/extension-image": "^3.35.3",
+    "@tiptap/pm": "^3.35.3",
+    "@tiptap/react": "^3.35.3",
+    "@tiptap/starter-kit": "^3.35.3",
+    "@xyflow/react": "^13.1.0",
+    "dompurify": "^3.5.2",
+    "fflate": "^0.8.4",
+    "graphql": "^16.8.1",
+    "idb-keyval": "^6.3.0",
+    "jose": "^6.3.1",
+    "lucide-react": "^1.94.0",
+    "monaco-editor": "0.55.1",
+    "next": "16.4.6",
+    "payload": "4.0.0-beta.12",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "unpdf": "^3.1.0",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.0.0",
+    "@types/node": "24.12.3",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "oxfmt": "^0.73.0",
+    "postcss": "^8.5.0",
+    "tailwindcss": "^4.0.0",
+    "typescript": "6.0.3"
+  },
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1"
+  },
+  "overrides": {
+    "monaco-editor": {
+      "dompurify": "3.5.0"
+    }
+  }
+}
