@@ -23,9 +23,11 @@ export type Note = {
   links: string[]
   sample?: boolean
 }
+export type TextSize = 'small' | 'standard' | 'large'
 export type Space = {
   goal?: string
   theme?: 'Paper' | 'Forest' | 'Midnight' | 'Lavender' | 'Sand'
+  textSize?: TextSize
   hidden?: string[]
   trash?: (Note & { deleted: number })[]
   notes: Note[]
@@ -35,6 +37,9 @@ export type Space = {
   serif: boolean
   large: boolean
   recent: string[]
+}
+export function isTextSize(value: string): value is TextSize {
+  return value === 'small' || value === 'standard' || value === 'large'
 }
 export const colors = ['#759375', '#b48a58', '#9886bf', '#7191ab', '#c07e6b', '#699f99']
 export const uid = () => crypto.randomUUID()

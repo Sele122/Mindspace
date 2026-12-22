@@ -1,4 +1,5 @@
 import { HistoryList } from './Tools'
+import Select from './Select'
 import { Maximize2, Minimize2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
@@ -130,19 +131,15 @@ export default function Editor({ a, note: n }: { a: Actions; note: Note }) {
         onChange={(e) => edit({ title: e.target.value })}
       />
       <div className="flex gap-3 flex-wrap my-4">
-        <select
-          className="field"
+        <Select
           aria-label="Collection"
           value={n.collection}
-          onChange={(e) => edit({ collection: e.target.value })}
-        >
-          <option value="">No collection</option>
-          {a.space.collections.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
+          onChange={(value) => edit({ collection: value })}
+          options={[
+            { value: '', label: 'No collection' },
+            ...a.space.collections.map((c) => ({ value: c.id, label: c.name, color: c.color })),
+          ]}
+        />
         <input
           className="flex-1 min-w-36"
           aria-label="Tags"
@@ -187,7 +184,8 @@ export default function Editor({ a, note: n }: { a: Actions; note: Note }) {
                   if (!editor.isDestroyed) chain().setImage({ src }).run()
                   fail('')
                 },
-                () => fail('Choose a PNG, JPEG, GIF or WebP image.'),
+                (message) =>
+                  fail(message || 'Could not read this image. Choose a supported image file.'),
               )
             e.target.value = ''
           }}
@@ -229,7 +227,9 @@ export default function Editor({ a, note: n }: { a: Actions; note: Note }) {
       {error && <p>{error}</p>}
       <EditorContent
         editor={editor}
-        className={a.space.large ? 'text-[length:calc(var(--text-lg)*1.25)]' : 'text-lg'}
+        className={
+          a.space.large && !a.space.textSize ? 'text-[length:calc(var(--text-lg)*1.25)]' : 'text-lg'
+        }
         style={{
           fontFamily: a.space.serif ? 'var(--display)' : 'inherit',
         }}

@@ -1,13 +1,11 @@
 import { Voice, Review, Mark } from './Tools'
 import Image from 'next/image'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   ArrowRight,
   ArrowUp,
   CalendarDays,
   Folder,
-  ChevronDown,
-  Check,
   Tag,
   ImagePlus,
   Pin,
@@ -25,12 +23,69 @@ import {
 } from 'lucide-react'
 import type { Actions } from './App'
 import { type Note, ago, newNote, html, plain, tags, title } from './data'
-export function readImage(file: File, done: (url: string) => void, fail: () => void) {
-  if (!/^image\/(jpeg|png|gif|webp)$/.test(file.type)) return fail()
-  const reader = new FileReader()
-  reader.onload = () => done(String(reader.result))
-  reader.onerror = fail
-  reader.readAsDataURL(file)
+import Select from './Select'
+export function readImage(
+  file: File,
+  done: (url: string) => void,
+  fail: (message?: string) => void,
+) {
+  if (!/^image\/(jpeg|png|gif|webp)$/.test(file.type))
+    return fail('Choose a PNG, JPEG, GIF or WebP image.')
+  if (file.type === 'image/gif') {
+    if (file.size > 300_000)
+      return fail('Animated GIFs must be under 300 KB to keep workspace storage manageable.')
+    const reader = new FileReader()
+    reader.onload = () => done(String(reader.result))
+    reader.onerror = () => fail('Could not read this image. Try another file.')
+    reader.readAsDataURL(file)
+    return
+  }
+  void (async () => {
+    let bitmap: ImageBitmap | undefined
+    try {
+      bitmap = await createImageBitmap(file)
+      const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height))
+      const canvas = document.createElement('canvas')
+      const context = canvas.getContext('2d')
+      if (!context) throw Error('Image compression is unavailable')
+      let width = Math.round(bitmap.width * scale)
+      let height = Math.round(bitmap.height * scale)
+      while (true) {
+        canvas.width = width
+        canvas.height = height
+        context.drawImage(bitmap, 0, 0, width, height)
+        for (const quality of [0.82, 0.7, 0.58]) {
+          const blob = await new Promise<Blob | null>((resolve) =>
+            canvas.toBlob(resolve, 'image/webp', quality),
+          )
+          if (!blob) throw Error('Image compression failed')
+          if (blob.type !== 'image/webp') {
+            if (file.size > 300_000) throw Error('WebP compression is unavailable')
+            const reader = new FileReader()
+            reader.onload = () => done(String(reader.result))
+            reader.onerror = () => fail('Could not read this image. Try another file.')
+            reader.readAsDataURL(file)
+            return
+          }
+          if (blob.size <= 300_000) {
+            const reader = new FileReader()
+            reader.onload = () => done(String(reader.result))
+            reader.onerror = () => fail('Could not read this image. Try another file.')
+            reader.readAsDataURL(blob)
+            return
+          }
+        }
+        width = Math.round(width * 0.8)
+        height = Math.round(height * 0.8)
+        if (Math.max(width, height) < 480) break
+      }
+      fail('Could not optimize this image to a smaller size. Try a smaller image.')
+    } catch {
+      fail('Could not optimize this image. Try another file.')
+    } finally {
+      bitmap?.close()
+    }
+  })()
 }
 export function Capture({
   clip = '',
@@ -49,37 +104,13 @@ export function Capture({
     [tag, label] = useState(''),
     [extra, toggle] = useState(full),
     [image, attach] = useState(''),
-    [err, error] = useState(false)
+    [err, error] = useState('')
   const [pdf, setPdf] = useState('')
   const ref = useRef<HTMLTextAreaElement>(null)
-  const collectionPicker = useRef<HTMLDivElement>(null)
-  const collectionTrigger = useRef<HTMLButtonElement>(null)
-  const collectionMenuId = useId()
-  const [collectionOpen, setCollectionOpen] = useState(false)
   const collection = a.space.collections.find((x) => x.id === c)
   const enabled = !!(name.trim() || text.trim() || image)
-  useEffect(() => {
-    if (!collectionOpen) return
-    function dismissOutside(event: PointerEvent) {
-      if (!collectionPicker.current?.contains(event.target as Node)) setCollectionOpen(false)
-    }
-    function dismissEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setCollectionOpen(false)
-        collectionPicker.current?.querySelector('button')?.focus()
-      }
-    }
-    document.addEventListener('pointerdown', dismissOutside)
-    document.addEventListener('keydown', dismissEscape)
-    return () => {
-      document.removeEventListener('pointerdown', dismissOutside)
-      document.removeEventListener('keydown', dismissEscape)
-    }
-  }, [collectionOpen])
   function chooseCollection(id: string) {
     choose(id)
-    setCollectionOpen(false)
-    collectionTrigger.current?.focus()
   }
   function submit() {
     if (!enabled) {
@@ -105,7 +136,7 @@ export function Capture({
     label('')
     toggle(false)
     attach('')
-    error(false)
+    error('')
   }
   return (
     <div
@@ -148,60 +179,25 @@ export function Capture({
           <X />
         </button>
       )}
-      {err && <p>Choose a PNG, JPEG, GIF or WebP image.</p>}
+      {err && <p role="alert">{err}</p>}
       {pdf && (
         <p role="status" className="mb-3">
           {pdf}
         </p>
       )}
       <div className="flex items-center gap-2 muted">
-        <div className="selectWrap collection-picker" ref={collectionPicker}>
-          <button
-            type="button"
-            className="field collection-trigger"
-            aria-label="Assign collection"
-            aria-expanded={collectionOpen}
-            aria-controls={collectionMenuId}
-            ref={collectionTrigger}
-            onClick={() => setCollectionOpen((open) => !open)}
-          >
-            <Folder size="1rem" color={collection?.color} />
-            <span className="truncate max-w-32">{collection?.name || 'Collection'}</span>
-            <ChevronDown size="0.875rem" className={collectionOpen ? 'is-rotated' : ''} />
-          </button>
-          {collectionOpen && (
-            <div
-              className="collection-menu"
-              id={collectionMenuId}
-              role="group"
-              aria-label="Choose a collection"
-            >
-              <button
-                type="button"
-                className="collection-option"
-                aria-pressed={!c}
-                onClick={() => chooseCollection('')}
-              >
-                <Folder size="1rem" />
-                <span>No collection</span>
-                {!c && <Check size="1rem" className="collection-check" />}
-              </button>
-              {a.space.collections.map((x) => (
-                <button
-                  type="button"
-                  key={x.id}
-                  className="collection-option"
-                  aria-pressed={c === x.id}
-                  onClick={() => chooseCollection(x.id)}
-                >
-                  <Folder size="1rem" color={x.color} />
-                  <span className="truncate">{x.name}</span>
-                  {c === x.id && <Check size="1rem" className="collection-check" />}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        <Select
+          className="collection-picker"
+          triggerClassName="field collection-trigger"
+          aria-label="Assign collection"
+          value={c}
+          onChange={chooseCollection}
+          icon={<Folder size="1rem" color={collection?.color} />}
+          options={[
+            { value: '', label: 'No collection' },
+            ...a.space.collections.map((x) => ({ value: x.id, label: x.name, color: x.color })),
+          ]}
+        />
         <i />
         {!full && (
           <button
@@ -249,9 +245,9 @@ export function Capture({
                   file,
                   (url) => {
                     attach(url)
-                    error(false)
+                    error('')
                   },
-                  () => error(true),
+                  (message) => error(message || 'Could not read this image. Try another file.'),
                 )
               e.target.value = ''
             }}

@@ -1,355 +1,321 @@
 'use client'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { get, set } from 'idb-keyval'
-import { ArrowLeft, ArrowRight, LockKeyhole, Mail, UserRound } from 'lucide-react'
-import { accessKey, type AccessMode, workspaceKey } from '@/lib/access'
-import GoogleIcon from './GoogleIcon'
-import type { Space } from './data'
+import { ArrowLeft, ArrowRight, Check, Leaf, Moon, Sparkles, Sun } from 'lucide-react'
 import dynamic from 'next/dynamic'
+import { workspaceKey } from '@/lib/access'
+import { colors, isTextSize, type Space, type TextSize } from './data'
+import Select from './Select'
 
 const Mindspace = dynamic(() => import('./App'), {
   ssr: false,
   loading: () => <div className="grid h-dvh place-items-center">Opening Mindspace…</div>,
 })
-type Step = 'choose' | 'login' | 'register' | 'guest'
-type Profile = {
-  email: string
-  account: string
-  name?: string
-  backups: { id: string; createdAt: string }[]
-  ai: boolean
-}
 
-function blankSpace(name: string): Space {
-  return {
-    notes: [],
-    collections: [],
-    name,
-    dark: false,
-    serif: false,
-    large: false,
-    recent: [],
-  }
-}
+const focuses = [
+  { name: 'Journal', description: 'Reflections and everyday moments' },
+  { name: 'Projects', description: 'Plans and work in progress' },
+  { name: 'Learning', description: 'Ideas worth remembering' },
+  { name: 'Creative work', description: 'Room for experiments and drafts' },
+  { name: 'Research', description: 'Questions, sources and discoveries' },
+  { name: 'A little of everything', description: 'Start simple and find your rhythm' },
+]
 
-async function request(fields: Record<string, string>) {
-  const response = await fetch('/workspace', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Mindspace': '1' },
-    body: JSON.stringify(fields),
-    signal: AbortSignal.timeout(18000),
-  })
-  const data = await response.json().catch(() => null)
-  if (!response.ok)
-    throw Error(
-      data && typeof data.error === 'string' ? data.error : 'Unable to continue. Try again.',
-    )
-  if (!data || typeof data !== 'object')
-    throw Error('Mindspace returned an invalid response. Please try again.')
-  return data
-}
+const themes = [
+  { name: 'Paper', color: '#f5f1e8', accent: '#75806b' },
+  { name: 'Forest', color: '#eaf0e8', accent: '#63836c' },
+  { name: 'Midnight', color: '#252d32', accent: '#91b6a1' },
+  { name: 'Lavender', color: '#f0edf5', accent: '#9484b4' },
+  { name: 'Sand', color: '#f4ece2', accent: '#aa805d' },
+] as const
 
-async function status(): Promise<Profile | null> {
-  try {
-    return await request({ action: 'status' })
-  } catch (error) {
-    if (error instanceof Error && error.message === 'Sign in to use your account.') return null
-    throw error
-  }
-}
+type Theme = (typeof themes)[number]['name']
 
 export default function Entry() {
-  const [mode, setMode] = useState<'loading' | 'workspace' | 'gate'>('loading')
-  const [step, setStep] = useState<Step>('choose')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [mode, setMode] = useState<'loading' | 'onboarding' | 'workspace' | 'error'>('loading')
+  const [step, setStep] = useState(0)
   const [name, setName] = useState('')
-  const [authError, setAuthError] = useState('')
+  const [focus, setFocus] = useState(focuses[0].name)
+  const [theme, setTheme] = useState<Theme>('Paper')
+  const [dark, setDark] = useState(false)
+  const [serif, setSerif] = useState(false)
+  const [textSize, setTextSize] = useState<TextSize>('standard')
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     let active = true
-    async function initialize() {
-      const local = await get<Space>(workspaceKey)
-      const access = await get<AccessMode>(accessKey)
-      const params = new URLSearchParams(location.search)
-      const callback = params.has('auth') || params.has('authError')
-      const callbackFailed = params.has('authError')
-      let legacyAccount = false
-      try {
-        legacyAccount = localStorage.getItem('mindspace-account') === '1'
-      } catch {
-        legacyAccount = false
-      }
-      const message = {
-        'google-unconfigured':
-          'Google sign-in is unavailable. Configure GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET on the server.',
-        'google-failed': 'Google sign-in could not be completed. Try again.',
-        'google-conflict':
-          'This email is already linked to a different Google account. Sign in with the Google account previously linked to it.',
-      }[params.get('authError') || '']
-      if (message) setAuthError(message)
-      if (callback && !callbackFailed) {
-        params.delete('auth')
-        params.delete('authError')
-        history.replaceState(
-          history.state,
-          '',
-          location.pathname + (params.size ? `?${params}` : '') + location.hash,
-        )
-      }
-
-      if (access === 'guest' && local && !callback) {
-        if (active) setMode('workspace')
-        return
-      }
-
-      if (local && callbackFailed) {
+    void get<Space>(workspaceKey)
+      .then((saved) => {
+        if (active) setMode(saved ? 'workspace' : 'onboarding')
+      })
+      .catch(() => {
         if (active) {
-          setName(local.name)
-          setMode('gate')
+          setError('We couldn’t open this device’s saved workspace.')
+          setMode('error')
         }
-        return
-      }
-
-      if (access === 'account' || legacyAccount || callback || !local) {
-        let profile: Profile | null
-        try {
-          profile = await status()
-        } catch (cause) {
-          if (callback) {
-            setAuthError('Mindspace could not confirm your Google sign-in. Please try again.')
-            if (local) setName(local.name)
-            if (active) setMode('gate')
-            return
-          }
-          if (!local) throw cause
-          await set(accessKey, 'guest')
-          if (active) {
-            setName(local.name)
-            setMode('workspace')
-          }
-          return
-        }
-        if (callback && !callbackFailed && !profile) {
-          setAuthError(
-            'Google sign-in did not create an active Mindspace session. Please try again.',
-          )
-          if (local) setName(local.name)
-          if (active) setMode('gate')
-          return
-        }
-        if (profile) {
-          if (!local)
-            await set(workspaceKey, blankSpace(profile.name || profile.email.split('@')[0]))
-          await set(accessKey, 'account')
-          if (active) setMode('workspace')
-          return
-        }
-      }
-
-      if (local) {
-        await set(accessKey, 'guest')
-        if (active) {
-          setName(local.name)
-          setMode('workspace')
-        }
-        return
-      }
-
-      if (active) setMode('gate')
-    }
-    void initialize().catch((cause: unknown) => {
-      if (!active) return
-      setError(cause instanceof Error ? cause.message : 'Unable to open Mindspace. Try again.')
-      setMode('gate')
-    })
+      })
     return () => {
       active = false
     }
   }, [])
 
-  async function continueAsGuest(guestName: string) {
-    const cleanName = guestName.trim()
-    if (!cleanName) throw Error('Enter your name to continue as a guest.')
-    const existing = await get<Space>(workspaceKey)
-    await set(workspaceKey, existing ? { ...existing, name: cleanName } : blankSpace(cleanName))
-    await set(accessKey, 'guest')
-    setMode('workspace')
-  }
-
-  async function continueWithAccount(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const fields = Object.fromEntries(new FormData(e.currentTarget))
-    const action = step === 'register' ? 'register' : 'login'
-    const accountName = String(fields.name || '').trim()
-    await request({
-      action,
-      email: String(fields.email || '').trim(),
-      password: String(fields.password || ''),
-      ...(action === 'register' ? { name: accountName } : {}),
-    })
-    const profile = await status()
-    if (!profile) throw Error('Sign-in did not create an active session. Try again.')
-    const existing = await get<Space>(workspaceKey)
-    if (!existing)
-      await set(
-        workspaceKey,
-        blankSpace(accountName || profile.name || profile.email.split('@')[0]),
-      )
-    await set(accessKey, 'account')
-    setMode('workspace')
-  }
-
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    setBusy(true)
+  async function finish() {
+    if (saving) return
+    setSaving(true)
     setError('')
-    try {
-      if (step === 'guest') {
-        const guestName = String(new FormData(e.currentTarget).get('name') || '')
-        await continueAsGuest(guestName)
-      } else {
-        await continueWithAccount(e)
-      }
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Unable to continue. Try again.')
-    } finally {
-      setBusy(false)
+    const selectedFocus = focuses.find((option) => option.name === focus) || focuses[0]
+    const selectedTheme = themes.find((option) => option.name === theme) || themes[0]
+    const space: Space = {
+      notes: [],
+      collections:
+        focus === 'A little of everything'
+          ? []
+          : [
+              {
+                id: crypto.randomUUID(),
+                name: focus,
+                description: selectedFocus.description,
+                color: colors[0],
+                created: Date.now(),
+              },
+            ],
+      name: name.trim(),
+      goal: focus,
+      theme,
+      dark: theme === 'Midnight' ? true : dark,
+      serif,
+      large: textSize === 'large',
+      textSize,
+      recent: [],
     }
+    try {
+      await set(workspaceKey, space)
+      setMode('workspace')
+    } catch {
+      setError(
+        'Your workspace couldn’t be saved on this device. Check your browser storage and try again.',
+      )
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  function changeTextSize(value: string) {
+    if (!isTextSize(value)) throw new Error(`Unsupported text size: ${value}`)
+    setTextSize(value)
   }
 
   if (mode === 'workspace') return <Mindspace />
   if (mode === 'loading')
-    return <div className="app grid min-h-dvh place-items-center">Opening Mindspace…</div>
+    return <div className="app grid min-h-dvh place-items-center">Preparing your space…</div>
+  if (mode === 'error')
+    return (
+      <div className="app grid min-h-dvh place-items-center px-5">
+        <main className="card w-full max-w-lg p-8 text-center">
+          <h1 className="mb-3">Your space is safe</h1>
+          <p role="alert">{error}</p>
+          <button className="primary mt-5" onClick={() => location.reload()}>
+            Try again
+          </button>
+        </main>
+      </div>
+    )
 
+  const selectedTheme = themes.find((option) => option.name === theme) || themes[0]
   return (
-    <div className="app grid min-h-dvh place-items-center px-5 py-10">
-      <main className="card w-full max-w-lg p-6 sm:p-9">
-        <a className="sub mb-6" href="/">
-          <ArrowLeft size="1rem" />
-          Back to Mindspace
-        </a>
-        <h1 className="mb-2 text-3xl">Welcome to Mindspace</h1>
-        <p className="mb-7">
-          {step === 'choose'
-            ? 'Sign in, create an account, or continue with a private workspace on this device.'
-            : step === 'guest'
-              ? 'Your guest notes stay on this device. You can create an account later to sync them.'
-              : step === 'register'
-                ? 'Create an account to access your notes on your other devices.'
-                : 'Sign in to continue to your workspace.'}
-        </p>
+    <div
+      className={`app grid min-h-dvh place-items-center px-5 py-10 ${dark || theme === 'Midnight' ? 'dark' : ''}`}
+      data-theme={theme}
+      data-text-size={textSize}
+    >
+      <main className="card w-full max-w-2xl p-6 sm:p-10">
+        <div className="mb-8 flex items-center gap-3">
+          <span className="tile">
+            <Leaf />
+          </span>
+          <span className="font-medium">Mindspace</span>
+          <span className="ml-auto muted text-sm">A few steps · just for you</span>
+        </div>
 
-        {authError && (
-          <p role="alert" className="mb-4 rounded-lg border border-[var(--line)] p-3">
-            {authError}
-          </p>
+        <div
+          className="mb-8 h-1.5 overflow-hidden rounded-full bg-[var(--line)]"
+          role="progressbar"
+          aria-label="Setup progress"
+          aria-valuemin={1}
+          aria-valuemax={3}
+          aria-valuenow={step + 1}
+        >
+          <div
+            className="h-full rounded-full transition-[width]"
+            style={{ width: `${((step + 1) / 3) * 100}%`, background: selectedTheme.accent }}
+          />
+        </div>
+
+        {step === 0 ? (
+          <section>
+            <Sparkles className="mb-4" style={{ color: selectedTheme.accent }} />
+            <p className="muted text-sm">MAKE IT YOURS · 1 OF 3</p>
+            <h1 className="mt-2 text-3xl">A space that feels like yours.</h1>
+            <p className="mt-3">What should we call you?</p>
+            <label className="mt-5 grid gap-2">
+              <span className="text-sm">Your name</span>
+              <input
+                autoFocus
+                className="field w-full"
+                maxLength={80}
+                autoComplete="given-name"
+                placeholder="Your name"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </label>
+            <h2 className="mt-7">What will you make space for?</h2>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              {focuses.map((option) => (
+                <button
+                  type="button"
+                  key={option.name}
+                  aria-pressed={focus === option.name}
+                  className={`field min-h-16 justify-start text-left ${focus === option.name ? 'selected' : ''}`}
+                  onClick={() => setFocus(option.name)}
+                >
+                  <span>
+                    <span className="block font-medium">{option.name}</span>
+                    <span className="muted text-sm">{option.description}</span>
+                  </span>
+                  {focus === option.name && <Check className="ml-auto shrink-0" />}
+                </button>
+              ))}
+            </div>
+          </section>
+        ) : step === 1 ? (
+          <section>
+            <p className="muted text-sm">YOUR LOOK · 2 OF 3</p>
+            <h1 className="mt-2 text-3xl">Pick a feeling.</h1>
+            <p className="mt-3">Choose a palette. You can change it any time in Settings.</p>
+            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              {themes.map((option) => (
+                <button
+                  type="button"
+                  key={option.name}
+                  aria-pressed={theme === option.name}
+                  className={`rounded-xl border p-3 text-left transition ${theme === option.name ? 'border-[var(--accent)] ring-2 ring-[var(--accent)]' : 'border-[var(--line)]'}`}
+                  style={{
+                    background: option.color,
+                    color: option.name === 'Midnight' ? '#f3f2ed' : '#30332f',
+                  }}
+                  onClick={() => {
+                    setTheme(option.name)
+                    if (option.name === 'Midnight') setDark(true)
+                  }}
+                >
+                  <span
+                    className="mb-5 block h-8 w-8 rounded-full"
+                    style={{ background: option.accent }}
+                  />
+                  <span className="font-medium">{option.name}</span>
+                </button>
+              ))}
+            </div>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <button
+                type="button"
+                className={`field ${!dark && theme !== 'Midnight' ? 'selected' : ''}`}
+                aria-pressed={!dark && theme !== 'Midnight'}
+                onClick={() => {
+                  setDark(false)
+                  if (theme === 'Midnight') setTheme('Paper')
+                }}
+              >
+                <Sun /> Light
+              </button>
+              <button
+                type="button"
+                className={`field ${dark || theme === 'Midnight' ? 'selected' : ''}`}
+                aria-pressed={dark || theme === 'Midnight'}
+                onClick={() => {
+                  setDark(true)
+                  if (theme === 'Midnight') setTheme('Paper')
+                }}
+              >
+                <Moon /> Dark
+              </button>
+            </div>
+          </section>
+        ) : (
+          <section>
+            <p className="muted text-sm">THE FINISHING TOUCHES · 3 OF 3</p>
+            <h1 className="mt-2 text-3xl">Make reading comfortable.</h1>
+            <p className="mt-3">Tune the editor now, or keep the calm defaults.</p>
+            <label className="row mt-6">
+              Book-style font
+              <input
+                type="checkbox"
+                checked={serif}
+                onChange={(event) => setSerif(event.target.checked)}
+              />
+            </label>
+            <div className="row mt-2">
+              <span>Text size</span>
+              <Select
+                className="w-[54%]"
+                aria-label="Text size"
+                value={textSize}
+                onChange={changeTextSize}
+                options={[
+                  { value: 'small', label: 'Small' },
+                  { value: 'standard', label: 'Standard' },
+                  { value: 'large', label: 'Large' },
+                ]}
+              />
+            </div>
+            <div
+              className="card mt-6 p-5"
+              style={{ fontFamily: serif ? 'var(--display)' : undefined }}
+            >
+              <p className="muted text-sm">A LITTLE PREVIEW</p>
+              <h2 className="mt-3 text-2xl">
+                {name.trim() ? `${name.trim()}’s Mindspace` : 'Your Mindspace'}
+              </h2>
+              <p className="mt-2">A thoughtful place for {focus.toLowerCase()}.</p>
+            </div>
+          </section>
         )}
+
         {error && (
-          <p role="alert" className="mb-4 rounded-lg border border-[var(--line)] p-3">
+          <p role="alert" className="mt-5">
             {error}
           </p>
         )}
-
-        {step === 'choose' ? (
-          <div className="grid gap-3">
-            <a
-              className="field flex min-h-11 items-center justify-center gap-3"
-              href="/auth/google"
+        <div className="mt-8 flex items-center justify-between gap-3">
+          {step > 0 ? (
+            <button type="button" className="field" onClick={() => setStep(step - 1)}>
+              <ArrowLeft /> Back
+            </button>
+          ) : (
+            <span className="muted text-sm">Your notes stay on this device.</span>
+          )}
+          {step < 2 ? (
+            <button
+              type="button"
+              className="primary"
+              disabled={step === 0 && !name.trim()}
+              onClick={() => setStep(step + 1)}
             >
-              <GoogleIcon />
-              Continue with Google
-            </a>
-            <button className="primary min-h-11" onClick={() => setStep('register')}>
-              <Mail size="1rem" />
-              Create an account
-              <ArrowRight size="1rem" className="ml-auto" />
+              Continue <ArrowRight />
             </button>
-            <button className="field min-h-11 justify-center" onClick={() => setStep('login')}>
-              Sign in with email
+          ) : (
+            <button
+              type="button"
+              className="primary"
+              disabled={saving}
+              onClick={() => void finish()}
+            >
+              {saving ? 'Creating…' : 'Create my space'} <ArrowRight />
             </button>
-            <button className="sub mt-2 justify-center" onClick={() => setStep('guest')}>
-              Continue as a guest
-            </button>
-          </div>
-        ) : step === 'guest' ? (
-          <form onSubmit={submit} className="grid gap-4">
-            <label className="grid gap-2">
-              <span>Your name</span>
-              <input
-                autoFocus
-                className="field"
-                name="name"
-                autoComplete="name"
-                maxLength={80}
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                required
-              />
-            </label>
-            <button className="primary justify-center" disabled={busy}>
-              <UserRound size="1rem" />
-              Continue as a guest
-            </button>
-          </form>
-        ) : (
-          <form onSubmit={submit} className="grid gap-4">
-            {step === 'register' && (
-              <label className="grid gap-2">
-                <span>Your name</span>
-                <input
-                  autoFocus
-                  className="field"
-                  name="name"
-                  autoComplete="name"
-                  maxLength={80}
-                  required
-                />
-              </label>
-            )}
-            <label className="grid gap-2">
-              <span>Email</span>
-              <input
-                className="field"
-                type="email"
-                name="email"
-                autoComplete="email"
-                maxLength={254}
-                required
-              />
-            </label>
-            <label className="grid gap-2">
-              <span>Password</span>
-              <input
-                className="field"
-                type="password"
-                name="password"
-                autoComplete={step === 'register' ? 'new-password' : 'current-password'}
-                minLength={10}
-                maxLength={128}
-                required
-              />
-            </label>
-            <button className="primary justify-center" disabled={busy}>
-              <LockKeyhole size="1rem" />
-              {busy ? 'Please wait…' : step === 'register' ? 'Create account' : 'Sign in'}
-            </button>
-          </form>
-        )}
-
-        {step !== 'choose' && (
-          <button
-            className="sub mt-5"
-            disabled={busy}
-            onClick={() => {
-              setError('')
-              setStep('choose')
-            }}
-          >
-            <ArrowLeft size="1rem" />
-            Back to sign-in options
-          </button>
-        )}
+          )}
+        </div>
       </main>
     </div>
   )

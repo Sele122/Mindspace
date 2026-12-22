@@ -1,6 +1,6 @@
 import NotePicker from './NotePicker'
 import { useState, useRef } from 'react'
-import { Orbit, ArrowUp, ArrowRight, FileText, Plus } from 'lucide-react'
+import { Orbit, ArrowUp, FileText, Plus } from 'lucide-react'
 import type { Actions } from './App'
 import { type Note, title, plain, newNote, html } from './data'
 const prompts = [
@@ -111,18 +111,14 @@ function localAnswer(prompt: string, scope: Note[]): Answer {
   }
 }
 export default function Companion({ a }: { a: Actions }) {
-  const [online, enable] = useState(false)
   const [text, type] = useState(''),
     [ids, select] = useState<string[]>([]),
     [messages, add] = useState<(Answer & { prompt: string })[]>([]),
     [loading, wait] = useState(false)
   const input = useRef<HTMLTextAreaElement>(null)
-  const useAI = online && !!a.cloud.profile?.ai
-  const limit = useAI ? 12 : Infinity
-  const notes = ids.length ? a.active.filter((n) => ids.includes(n.id)) : a.active.slice(0, limit)
-  const tooMany = notes.length > limit
+  const notes = ids.length ? a.active.filter((n) => ids.includes(n.id)) : a.active
   async function send(prompt: string) {
-    if (!prompt.trim() || loading || tooMany) return
+    if (!prompt.trim() || loading) return
     if (prompt === prompts[5]) {
       type('Structure: ')
       input.current?.focus()
@@ -132,31 +128,10 @@ export default function Companion({ a }: { a: Actions }) {
     type('')
     try {
       await new Promise((r) => requestAnimationFrame(r))
-      let answer: Answer
-      if (useAI) {
-        const refs = notes
-        const response = await fetch('/assistant', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Mindspace': '1' },
-          body: JSON.stringify({
-            prompt,
-            notes: refs.map((n) => ({
-              title: title(n).slice(0, 200),
-              text: plain(n).slice(0, 2500),
-            })),
-          }),
-        })
-        const data = await response.json()
-        answer = { text: data.text || data.error, refs: response.ok ? refs : [], draft: data.text }
-      } else answer = localAnswer(prompt, notes)
-
+      const answer = localAnswer(prompt, notes)
       add((m) => [...m, { prompt, ...answer }])
     } catch {
-      const message =
-        online && a.cloud.profile?.ai
-          ? 'Couldn’t reach the AI. Check your connection or turn off AI to search your notes.'
-          : 'Could not read notes. Try another selection.'
-      add((m) => [...m, { prompt, text: message, refs: [] }])
+      add((m) => [...m, { prompt, text: 'Could not read notes. Try another selection.', refs: [] }])
     } finally {
       wait(false)
     }
@@ -165,43 +140,16 @@ export default function Companion({ a }: { a: Actions }) {
     <div className="companion">
       <div className="flex items-center gap-3 mb-3">
         <Orbit className="violet" size="2.125rem" />
-        <h1>AI Companion</h1>
+        <h1>Companion</h1>
       </div>
       <p className="text-base">
-        Find a passage, explore a theme or turn a thought into an outline.
+        Find a passage, explore a theme or turn a thought into an outline. Your notes stay on this
+        device.
       </p>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-4 mb-6">
-        {a.cloud.profile?.ai ? (
-          <label className="ai-toggle">
-            <input
-              type="checkbox"
-              role="switch"
-              className="sr-only"
-              checked={online}
-              onChange={(e) => enable(e.target.checked)}
-            />
-            <span aria-hidden="true" />
-            Use AI
-          </label>
-        ) : a.cloud.profile ? (
-          <span className="muted">AI isn’t available right now.</span>
-        ) : (
-          <button className="violet font-medium" onClick={() => a.go('Settings')}>
-            Sign in to use AI <ArrowRight size="0.9375rem" />
-          </button>
-        )}
-        <span className="muted text-sm">
-          {useAI
-            ? 'Your question and parts of the chosen notes go to Groq for an AI answer.'
-            : 'AI is off. Your questions stay on this device.'}
-        </span>
-      </div>
-      <NotePicker a={a} notes={notes} limit={limit} custom={!!ids.length} onSelect={select} />
-      {tooMany && (
-        <p role="alert" className="mt-3">
-          Choose up to 12 notes or turn off AI to use them all.
-        </p>
-      )}
+      <p className="muted mt-4 mb-6 text-sm">
+        This companion searches and organizes notes locally; nothing is sent to an AI service.
+      </p>
+      <NotePicker a={a} notes={notes} limit={Infinity} custom={!!ids.length} onSelect={select} />
       {messages.map((m, i) => (
         <div className="my-7" key={i}>
           <div className="bubble">{m.prompt}</div>
@@ -233,7 +181,7 @@ export default function Companion({ a }: { a: Actions }) {
       )}
       <div className="flex gap-2 flex-wrap my-6">
         {prompts.map((p) => (
-          <button disabled={loading || tooMany} key={p} className="field" onClick={() => send(p)}>
+          <button disabled={loading} key={p} className="field" onClick={() => send(p)}>
             {p}
           </button>
         ))}
@@ -254,7 +202,7 @@ export default function Companion({ a }: { a: Actions }) {
         <button
           className="primary send"
           title="Ask"
-          disabled={loading || tooMany || !text.trim()}
+          disabled={loading || !text.trim()}
           onClick={() => send(text)}
         >
           <ArrowUp />

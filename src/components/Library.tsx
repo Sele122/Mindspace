@@ -1,6 +1,6 @@
 import Clipper from './Clipper'
 import { Commands, Mark, PreferencesExtra } from './Tools'
-import Account from './Cloud'
+import Select from './Select'
 import { useState } from 'react'
 import {
   Plus,
@@ -19,7 +19,7 @@ import {
   FileText,
 } from 'lucide-react'
 import type { Actions } from './App'
-import { type Collection, clean, parseBackup, newNote, plain, title, ago } from './data'
+import { type Collection, clean, isTextSize, parseBackup, newNote, plain, title, ago } from './data'
 import { Category } from './Home'
 export default function Library({
   a,
@@ -156,43 +156,43 @@ export default function Library({
             />
           </div>
           {!col && (
-            <select
-              className="field min-w-0 @min-[34rem]:flex-1 @min-[46rem]:flex-none @min-[46rem]:max-w-44"
+            <Select
+              className="min-w-0 @min-[34rem]:flex-1 @min-[46rem]:flex-none @min-[46rem]:max-w-44"
               aria-label="Collection"
               value={collection}
-              onChange={(e) => choose(e.target.value)}
-            >
-              <option value="">All collections</option>
-              {collections.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              onChange={choose}
+              options={[
+                { value: '', label: 'All collections' },
+                ...collections.map((c) => ({ value: c.id, label: c.name, color: c.color })),
+              ]}
+            />
           )}
-          <select
-            className={`field min-w-0 @min-[34rem]:flex-1 @min-[46rem]:flex-none @min-[46rem]:max-w-36 ${col ? 'col-span-2' : ''}`}
+          <Select
+            className={`min-w-0 @min-[34rem]:flex-1 @min-[46rem]:flex-none @min-[46rem]:max-w-36 ${col ? 'col-span-2' : ''}`}
             value={tag}
             aria-label="Tag"
-            onChange={(e) => filter(e.target.value)}
-          >
-            <option value="">All tags</option>
-            {Array.from(new Set(source.flatMap((n) => n.tags))).map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
+            onChange={filter}
+            options={[
+              { value: '', label: 'All tags' },
+              ...Array.from(new Set(source.flatMap((n) => n.tags))).map((t) => ({
+                value: t,
+                label: t,
+              })),
+            ]}
+          />
           {!search && (
             <>
-              <select
-                className="field min-w-0 @min-[34rem]:flex-1 @min-[46rem]:flex-none"
+              <Select
+                className="min-w-0 @min-[34rem]:flex-1 @min-[46rem]:flex-none"
                 aria-label="Sort"
                 value={sort}
-                onChange={(e) => order(e.target.value)}
-              >
-                <option value="updated">Last edited</option>
-                <option value="created">Date created</option>
-                <option value="title">Title</option>
-              </select>
+                onChange={order}
+                options={[
+                  { value: 'updated', label: 'Last edited' },
+                  { value: 'created', label: 'Date created' },
+                  { value: 'title', label: 'Title' },
+                ]}
+              />
               <div className="flex justify-end gap-1.5">
                 <button
                   className={'icon ' + (pin ? 'selected' : '')}
@@ -218,22 +218,16 @@ export default function Library({
       {!!ids.length && (
         <div className="flex gap-3 flex-wrap items-center mb-4">
           <button onClick={() => select([])}>{ids.length} selected ×</button>
-          <select
-            className="field"
+          <Select
             aria-label="Move selected"
             value="move"
-            onChange={(e) => bulk({ collection: e.target.value })}
-          >
-            <option disabled value="move">
-              Move to…
-            </option>
-            <option value="">Inbox</option>
-            {collections.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+            placeholder="Move to…"
+            onChange={(value) => bulk({ collection: value })}
+            options={[
+              { value: '', label: 'Inbox' },
+              ...collections.map((c) => ({ value: c.id, label: c.name, color: c.color })),
+            ]}
+          />
           <button onClick={() => bulk({ archived: !archive })}>
             {archive ? 'Restore' : 'Archive'}
           </button>
@@ -387,6 +381,10 @@ export function Collections({ a }: { a: Actions }) {
 export function Preferences({ a }: { a: Actions }) {
   const s = a.space
   const [error, set] = useState('')
+  function changeTextSize(value: string) {
+    if (!isTextSize(value)) throw new Error(`Unsupported text size: ${value}`)
+    a.update({ textSize: value, large: value === 'large' })
+  }
   function download() {
     const url = URL.createObjectURL(new Blob([JSON.stringify(s)], { type: 'application/json' }))
     const link = document.createElement('a')
@@ -398,7 +396,6 @@ export function Preferences({ a }: { a: Actions }) {
   return (
     <div className="settings">
       <h1>Settings</h1>
-      <Account a={a} />
       <PreferencesExtra a={a} />
       <InstallApp />
       <Clipper />
@@ -425,10 +422,20 @@ export function Preferences({ a }: { a: Actions }) {
           Use a book-style font
           <input type="checkbox" checked={s.serif} onChange={() => a.update({ serif: !s.serif })} />
         </label>
-        <label className="row">
-          Larger text
-          <input type="checkbox" checked={s.large} onChange={() => a.update({ large: !s.large })} />
-        </label>
+        <div className="row">
+          <span>Text size</span>
+          <Select
+            className="w-[54%]"
+            aria-label="Text size"
+            value={s.textSize || 'standard'}
+            onChange={changeTextSize}
+            options={[
+              { value: 'small', label: 'Small' },
+              { value: 'standard', label: 'Standard' },
+              { value: 'large', label: 'Large' },
+            ]}
+          />
+        </div>
       </section>
       <section>
         <h2>Notes and backups</h2>
@@ -491,7 +498,6 @@ export function Preferences({ a }: { a: Actions }) {
         )}
         <button
           className="choice danger"
-          disabled={!!a.cloud.base}
           onClick={() =>
             a.confirm(
               'Permanently remove all notes, collections, search history and preferences from this browser?',
@@ -502,6 +508,7 @@ export function Preferences({ a }: { a: Actions }) {
                   dark: false,
                   serif: false,
                   large: false,
+                  textSize: 'standard',
                   notes: [],
                   collections: [],
                   recent: [],
@@ -515,9 +522,7 @@ export function Preferences({ a }: { a: Actions }) {
             )
           }
         >
-          {a.cloud.base
-            ? 'Pause automatic updates before clearing this device'
-            : 'Clear Mindspace on this device'}
+          Clear Mindspace on this device
         </button>
       </section>
       <section>

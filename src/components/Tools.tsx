@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
+import Select from './Select'
 import {
   Folder,
   BookOpen,
@@ -306,7 +307,7 @@ export function Commands({ a, q }: { a: Actions; q: string }) {
         'Inbox',
         'Trash',
         'Settings',
-        'AI Companion',
+        'Companion',
         'Knowledge Graph',
         'Home',
         'Archive',
@@ -359,26 +360,24 @@ export function InboxView({ a }: { a: Actions }) {
                 File in {c.name}
               </button>
             )}
-            <select
-              className="field"
+            <Select
               value=""
+              placeholder="Move to…"
               aria-label="File note"
-              onChange={(e) =>
-                e.target.value === 'new'
+              onChange={(value) =>
+                value === 'new'
                   ? a.show({ kind: 'New collection' })
-                  : a.patch(n.id, { collection: e.target.value })
+                  : a.patch(n.id, { collection: value })
               }
-            >
-              <option value="" disabled>
-                Move to…
-              </option>
-              {a.space.collections.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-              <option value="new">New collection</option>
-            </select>
+              options={[
+                ...a.space.collections.map((col) => ({
+                  value: col.id,
+                  label: col.name,
+                  color: col.color,
+                })),
+                { value: 'new', label: 'New collection' },
+              ]}
+            />
           </div>
         )
       })}

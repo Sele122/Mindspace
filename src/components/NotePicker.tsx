@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { BookOpen, Check, ChevronDown, FileText, Search, SlidersHorizontal, X } from 'lucide-react'
+import { BookOpen, Check, FileText, Search, SlidersHorizontal, X } from 'lucide-react'
 import type { Actions } from './App'
 import Dialog from './Dialog'
+import Select from './Select'
 import { ago, plain, title, type Note } from './data'
 
 const countLabel = (n: number) => `${n} ${n === 1 ? 'note' : 'notes'}`
@@ -124,23 +125,16 @@ export default function NotePicker({
                 onChange={(e) => search(e.target.value)}
               />
             </label>
-            <label className="field relative flex items-center gap-2 max-w-full sm:max-w-48">
-              <span className="truncate">{groups.get(collection)?.name || 'All collections'}</span>
-              <ChevronDown size="0.875rem" />
-              <select
-                className="absolute inset-0 w-full opacity-0"
-                value={collection}
-                aria-label="Filter by collection"
-                onChange={(e) => filter(e.target.value)}
-              >
-                <option value="">All collections</option>
-                {a.space.collections.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Select
+              className="max-w-full sm:max-w-48"
+              value={collection}
+              aria-label="Filter by collection"
+              onChange={filter}
+              options={[
+                { value: '', label: 'All collections' },
+                ...a.space.collections.map((c) => ({ value: c.id, label: c.name, color: c.color })),
+              ]}
+            />
           </div>
           <div className="row flex-wrap mb-2 min-h-8 text-sm">
             <span className="muted" role="status">

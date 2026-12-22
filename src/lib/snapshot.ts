@@ -34,6 +34,7 @@ export const snapshot = z
     recent: z.array(z.string()),
     goal: z.string().optional(),
     theme: z.enum(['Paper', 'Forest', 'Midnight', 'Lavender', 'Sand']).optional(),
+    textSize: z.enum(['small', 'standard', 'large']).optional(),
     hidden: z.array(z.string()).optional(),
     trash: z.array(note.extend({ deleted: stamp })).optional(),
   })

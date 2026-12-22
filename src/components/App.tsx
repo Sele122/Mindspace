@@ -1,7 +1,6 @@
 import Dialog from './Dialog'
 import { Inbox, Trash2 } from 'lucide-react'
 import { icons, Mark, Welcome, InboxView, Trash } from './Tools'
-import { useCloud } from './Cloud'
 import { lazy, Suspense, useEffect, useState, useRef } from 'react'
 import { get, set } from 'idb-keyval'
 import {
@@ -16,16 +15,13 @@ import {
   Search,
   Moon,
   Sun,
-  CheckCheck,
-  LoaderCircle,
   X,
   ChevronDown,
   Menu,
-  TriangleAlert,
   Folder,
   Waypoints,
 } from 'lucide-react'
-import { type Note, type Collection, type Space, clean, colors, sample, uid, title } from './data'
+import { type Note, type Collection, type Space, clean, colors, uid, title } from './data'
 import { workspaceKey } from '@/lib/access'
 import Home, { Capture } from './Home'
 import Library, { Collections, Preferences } from './Library'
@@ -38,7 +34,7 @@ const nav = {
   'All Notes': Files,
   Collections: FolderClosed,
   'Knowledge Graph': Waypoints,
-  'AI Companion': Orbit,
+  Companion: Orbit,
   Archive,
   Trash: Trash2,
   Settings,
@@ -65,23 +61,20 @@ export default function App() {
   useEffect(() => {
     Promise.resolve()
       .then(() => get<Space>(workspaceKey))
-      .then((v) =>
-        put(
-          v
-            ? { ...v, trash: (v.trash || []).filter((n) => Date.now() - n.deleted < 30 * 86400000) }
-            : sample(),
-        ),
-      )
+      .then((v) => {
+        if (!v) throw Error('Workspace has not been initialized')
+        put({ ...v, trash: (v.trash || []).filter((n) => Date.now() - n.deleted < 30 * 86400000) })
+      })
       .catch(() => fail(true))
   }, [])
   return space ? (
-    <Workspace memoryOnly={failed} space={space} put={put} />
+    <Workspace space={space} put={put} />
   ) : (
     <div className="h-screen grid place-content-center text-center">
       {failed ? (
         <>
           <p>We couldn’t open your saved notes. They haven’t been changed.</p>
-          <button onClick={() => put(sample())}>Continue without saving</button>
+          <button onClick={() => location.reload()}>Try again</button>
         </>
       ) : (
         'Opening Mindspace…'
@@ -90,7 +83,6 @@ export default function App() {
   )
 }
 export type Actions = {
-  cloud: ReturnType<typeof useCloud>
   space: Space
   active: Note[]
   update: (p: Partial<Space>) => void
@@ -104,15 +96,7 @@ export type Actions = {
   remove: (ids: string[]) => void
   back: () => void
 }
-function Workspace({
-  space,
-  put,
-  memoryOnly,
-}: {
-  memoryOnly: boolean
-  space: Space
-  put: (s: Space) => void
-}) {
+function Workspace({ space, put }: { space: Space; put: (s: Space) => void }) {
   const [stack, route] = useState<Route[]>([{ page: 'Home' }])
   const { page, id } = stack.at(-1)!
   const [modal, show] = useState<Modal | null>(null)
@@ -122,16 +106,11 @@ function Workspace({
   const [status, save] = useState('Saving…'),
     [toast, notify] = useState('')
   const [retry, retrySave] = useState(0)
-  const cloud = useCloud(space, put, !modal && page === 'Home' && !mobile)
   const { name, dark, notes, collections } = space
   const active = notes.filter((n) => !n.archived).sort((a, b) => b.updated - a.updated)
   const current = notes.find((n) => n.id === id),
     col = collections.find((c) => c.id === id)
   useEffect(() => {
-    if (memoryOnly) {
-      save('Not saving')
-      return
-    }
     let live = true
     save('Saving…')
     Promise.resolve()
@@ -248,7 +227,6 @@ function Workspace({
     )
   }
   const a: Actions = {
-    cloud,
     space,
     active,
     update,
@@ -274,6 +252,7 @@ function Workspace({
   return (
     <div
       data-theme={space.theme}
+      data-text-size={space.textSize || 'standard'}
       className={`app ${dark ? 'dark' : ''} ${collapsed ? 'collapsed' : ''} ${mobile ? 'drawer' : ''}`}
     >
       <button
@@ -312,7 +291,7 @@ function Workspace({
                 aria-current={section === p ? 'page' : undefined}
                 onClick={() => go(p)}
               >
-                <Icon className={p === 'AI Companion' ? 'violet' : ''} />
+                <Icon className={p === 'Companion' ? 'violet' : ''} />
                 {p}
               </button>
             )
@@ -405,23 +384,14 @@ function Workspace({
           <button onClick={search} title="Search" className="icon mobile ml-auto">
             <Search />
           </button>
-          {memoryOnly ? (
-            <small>Not saving</small>
-          ) : status === 'Save failed' ? (
+          {status === 'Save failed' ? (
             <button className="danger" onClick={() => retrySave(retry + 1)}>
-              <TriangleAlert /> Save failed · Retry
+              Save failed · Retry
             </button>
           ) : (
             <small className={'flex items-center gap-2 ' + (!current ? 'desktop' : '')}>
               {status === 'Saving…' ? (
-                <LoaderCircle size="1rem" className="motion-safe:animate-spin" />
-              ) : (
-                <CheckCheck size="1rem" />
-              )}
-              {cloud.conflict ? (
-                'Choose a copy in Settings'
-              ) : cloud.base && cloud.message ? (
-                'Check Settings for updates'
+                'Saving…'
               ) : (
                 <span className="max-[30rem]:sr-only">{status}</span>
               )}
@@ -455,7 +425,7 @@ function Workspace({
               <Preferences a={a} />
             ) : page === 'Knowledge Graph' ? (
               <Graph a={a} />
-            ) : page === 'AI Companion' ? (
+            ) : page === 'Companion' ? (
               <Companion a={a} />
             ) : (
               <Library pinned={id === 'pinned'} a={a} col={col} archive={page === 'Archive'} />

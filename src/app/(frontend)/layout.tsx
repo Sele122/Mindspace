@@ -5,7 +5,7 @@ import './styles.css'
 
 const title = 'Mindspace'
 const description =
-  'Capture, organize, connect, and rediscover your ideas with a calm personal knowledge space for thoughtful writing, fast search, and AI-assisted insights.'
+  'Capture, organize, connect, and rediscover your ideas with a calm, local-first space for thoughtful writing and fast search.'
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),

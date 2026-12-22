@@ -22,8 +22,8 @@ export default function Landing() {
             Give your thoughts somewhere to grow.
           </h1>
           <p className="mt-5 max-w-sm text-lg">
-            A quiet place to write, connect ideas, and come back to what matters. Create an account
-            to sync, or continue as a guest and keep your notes on this device.
+            A quiet place to write, connect ideas, and come back to what matters. Make it yours in a
+            few steps, then keep your notes on this device.
           </p>
           <a href="/app" className="primary mt-8 inline-flex items-center gap-3">
             Open Mindspace <ArrowRight />
@@ -53,7 +53,8 @@ export default function Landing() {
         <div className="py-14 max-w-lg">
           <h2>Bring it with you</h2>
           <p className="mt-3">
-            Install Mindspace on this device, or sign in to access your notes on another device.
+            Install Mindspace for offline writing. To move notes to another device, export a backup
+            from Settings.
           </p>
         </div>
       </div>
