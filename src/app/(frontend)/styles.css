@@ -547,7 +547,7 @@ header small svg {
 }
 .capture {
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   border-radius: 15px;
   box-shadow:
     0 3px 6px #32331f06,
@@ -557,9 +557,6 @@ header small svg {
     border-color var(--control-motion),
     box-shadow var(--control-motion),
     background-color var(--control-motion);
-}
-.capture:focus-within {
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
 }
 .capture textarea {
   display: block;
