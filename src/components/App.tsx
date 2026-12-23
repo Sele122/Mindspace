@@ -1,4 +1,5 @@
 import Dialog from './Dialog'
+import Image from 'next/image'
 import { Inbox, Trash2 } from 'lucide-react'
 import { icons, Mark, Welcome, InboxView, Trash } from './Tools'
 import { lazy, Suspense, useEffect, useState, useRef } from 'react'
@@ -70,15 +71,20 @@ export default function App() {
   return space ? (
     <Workspace space={space} put={put} />
   ) : (
-    <div className="h-screen grid place-content-center text-center">
-      {failed ? (
-        <>
-          <p>We couldn’t open your saved notes. They haven’t been changed.</p>
-          <button onClick={() => location.reload()}>Try again</button>
-        </>
-      ) : (
-        'Opening Mindspace…'
-      )}
+    <div className="app grid min-h-dvh place-items-center px-5">
+      <div className="flex flex-col items-center gap-3 text-center">
+        <Image src="/mindspace-192.png" width={48} height={48} alt="" className="rounded-xl" />
+        {failed ? (
+          <>
+            <p role="alert">We couldn’t open your saved notes. They haven’t been changed.</p>
+            <button className="primary" onClick={() => location.reload()}>
+              Try again
+            </button>
+          </>
+        ) : (
+          'Opening Mindspace…'
+        )}
+      </div>
     </div>
   )
 }
@@ -263,11 +269,7 @@ function Workspace({ space, put }: { space: Space; put: (s: Space) => void }) {
       />
       <aside id="sidebar">
         <div className="brand">
-          <svg width="35" height="35" viewBox="0 0 40 40" fill="currentColor" aria-hidden>
-            <path d="M20 1Q10 11 20 22Q30 11 20 1Z" />
-            <path d="M4 8Q15 10 18 25Q5 22 4 8ZM36 8Q25 10 22 25Q35 22 36 8Z" />
-            <path d="M1 20Q8 26 19 28V38Q12 33 1 32ZM39 20Q32 26 21 28V38Q28 33 39 32Z" />
-          </svg>
+          <Image src="/mindspace-192.png" width={35} height={35} alt="" className="rounded-lg" />
           Mindspace
           <button className="mobile icon ml-auto" onClick={() => drawer(false)} aria-label="Close">
             <X />

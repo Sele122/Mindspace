@@ -1,10 +1,18 @@
 'use client'
+import Image from 'next/image'
 import dynamic from 'next/dynamic'
 import { useEffect } from 'react'
 
 const Entry = dynamic(() => import('@/components/Entry'), {
   ssr: false,
-  loading: () => <div className="grid h-dvh place-items-center">Opening Mindspace…</div>,
+  loading: () => (
+    <div className="app grid min-h-dvh place-items-center">
+      <div className="flex flex-col items-center gap-3">
+        <Image src="/mindspace-192.png" width={48} height={48} alt="" className="rounded-xl" />
+        <span>Opening Mindspace…</span>
+      </div>
+    </div>
+  ),
 })
 
 export default function WorkspacePage() {

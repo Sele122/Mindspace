@@ -427,6 +427,9 @@ main {
   isolation: isolate;
   transition: margin-left var(--panel-motion);
 }
+.setup > main {
+  margin-left: 0;
+}
 header {
   min-height: var(--top);
   display: flex;
@@ -566,6 +569,10 @@ header small svg {
   font-size: max(16px, var(--text-lg));
   line-height: 1.55;
   min-height: 54px;
+}
+.hero .capture textarea:focus-visible,
+.companion .capture textarea:focus-visible {
+  outline: none;
 }
 .capture-compose {
   display: grid;

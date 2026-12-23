@@ -10,7 +10,14 @@ import Select from './Select'
 
 const Mindspace = dynamic(() => import('./App'), {
   ssr: false,
-  loading: () => <div className="grid h-dvh place-items-center">Opening Mindspace…</div>,
+  loading: () => (
+    <div className="app grid min-h-dvh place-items-center">
+      <div className="flex flex-col items-center gap-3">
+        <Image src="/mindspace-192.png" width={48} height={48} alt="" className="rounded-xl" />
+        <span>Opening Mindspace…</span>
+      </div>
+    </div>
+  ),
 })
 
 const focuses = [
@@ -109,11 +116,25 @@ export default function Entry() {
 
   if (mode === 'workspace') return <Mindspace />
   if (mode === 'loading')
-    return <div className="app grid min-h-dvh place-items-center">Preparing your space…</div>
+    return (
+      <div className="app grid min-h-dvh place-items-center">
+        <div className="flex flex-col items-center gap-3">
+          <Image src="/mindspace-192.png" width={48} height={48} alt="" className="rounded-xl" />
+          <span>Preparing your space…</span>
+        </div>
+      </div>
+    )
   if (mode === 'error')
     return (
-      <div className="app grid min-h-dvh place-items-center px-5">
+      <div className="app setup grid min-h-dvh place-items-center px-5">
         <main className="card w-full max-w-lg p-8 text-center">
+          <Image
+            src="/mindspace-192.png"
+            width={48}
+            height={48}
+            alt=""
+            className="mx-auto mb-5 rounded-xl"
+          />
           <h1 className="mb-3">Your space is safe</h1>
           <p role="alert">{error}</p>
           <button className="primary mt-5" onClick={() => location.reload()}>
@@ -126,7 +147,7 @@ export default function Entry() {
   const selectedTheme = themes.find((option) => option.name === theme) || themes[0]
   return (
     <div
-      className={`app grid min-h-dvh place-items-center px-5 py-10 ${dark || theme === 'Midnight' ? 'dark' : ''}`}
+      className={`app setup grid min-h-dvh place-items-center px-5 py-10 ${dark || theme === 'Midnight' ? 'dark' : ''}`}
       data-theme={theme}
       data-text-size={textSize}
     >
@@ -167,7 +188,6 @@ export default function Entry() {
             <label className="mt-5 grid gap-2">
               <span className="text-sm">Your name</span>
               <input
-                autoFocus
                 className="field w-full"
                 maxLength={80}
                 autoComplete="given-name"
