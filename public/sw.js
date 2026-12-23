@@ -9,7 +9,9 @@ const shell = [
 ]
 const asset = (url) => url.startsWith(self.location.origin + '/_next/static/')
 self.addEventListener('install', (e) =>
-  e.waitUntil(caches.open(version).then((c) => c.addAll(shell))),
+  e.waitUntil(
+    Promise.all([caches.open(version).then((c) => c.addAll(shell)), self.skipWaiting()]),
+  ),
 )
 self.addEventListener('activate', (e) =>
   e.waitUntil(
