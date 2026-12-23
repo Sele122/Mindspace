@@ -375,6 +375,13 @@ function Workspace({ space, put }: { space: Space; put: (s: Space) => void }) {
           >
             <Menu />
           </button>
+          <Image
+            src="/mindspace-192.png"
+            width={28}
+            height={28}
+            alt="Mindspace"
+            className="workspace-logo rounded-lg"
+          />
           <i />
           <button className="min-w-0 text-left sm:shrink-0" onClick={() => go(section)}>
             {section}

@@ -323,6 +323,9 @@ aside > * {
   height: clamp(3.625rem, 8.5dvh, 5.5rem);
   padding: 4px 8px 0;
 }
+.workspace-logo {
+  display: none;
+}
 .brand > svg {
   width: 1.25em;
   height: 1.25em;
@@ -958,6 +961,9 @@ header small svg {
   .app:has(.mobile-dock) .workspace {
     padding-bottom: calc(6.25rem + env(safe-area-inset-bottom));
   }
+  .workspace-logo {
+    display: block;
+  }
   .mobile-dock {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -1304,6 +1310,9 @@ body:has(dialog[open], .app.drawer) {
   transition-delay: 0s;
 }
 @media (width > 65.625rem) {
+  .collapsed .workspace-logo {
+    display: block;
+  }
   .collapsed aside {
     transform: translateX(-100%);
     visibility: hidden;
