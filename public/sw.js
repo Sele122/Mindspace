@@ -1,4 +1,4 @@
-const version = 'mindspace-shell-v3'
+const version = 'mindspace-shell-v4'
 const shell = [
   '/',
   '/app',
