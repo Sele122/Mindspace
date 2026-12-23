@@ -11,6 +11,7 @@ export default function NotFound() {
           height={48}
           alt=""
           className="mx-auto mb-5 rounded-xl"
+          unoptimized
         />
         <h1>Page not found</h1>
         <p className="mt-4">The page you’re looking for doesn’t exist or may have moved.</p>

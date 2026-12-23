@@ -8,7 +8,14 @@ const Entry = dynamic(() => import('@/components/Entry'), {
   loading: () => (
     <div className="app grid min-h-dvh place-items-center">
       <div className="flex flex-col items-center gap-3">
-        <Image src="/mindspace-192.png" width={48} height={48} alt="" className="rounded-xl" />
+        <Image
+          src="/mindspace-192.png"
+          width={48}
+          height={48}
+          alt=""
+          className="rounded-xl"
+          unoptimized
+        />
         <span>Opening Mindspace…</span>
       </div>
     </div>

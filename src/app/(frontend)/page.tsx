@@ -9,7 +9,14 @@ export default function Landing() {
       <div className="about mx-auto max-w-6xl px-5 sm:px-8 md:px-14">
         <div className="row wrap py-5 sm:py-8">
           <div className="flex gap-3 items-center">
-            <Image src="/mindspace-192.png" width={40} height={40} alt="" className="rounded-xl" />
+            <Image
+              src="/mindspace-192.png"
+              width={40}
+              height={40}
+              alt=""
+              className="rounded-xl"
+              unoptimized
+            />
             <h2>Mindspace</h2>
           </div>
           <a className="sub" href="/app">

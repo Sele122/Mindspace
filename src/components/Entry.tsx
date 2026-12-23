@@ -13,7 +13,14 @@ const Mindspace = dynamic(() => import('./App'), {
   loading: () => (
     <div className="app grid min-h-dvh place-items-center">
       <div className="flex flex-col items-center gap-3">
-        <Image src="/mindspace-192.png" width={48} height={48} alt="" className="rounded-xl" />
+        <Image
+          src="/mindspace-192.png"
+          width={48}
+          height={48}
+          alt=""
+          className="rounded-xl"
+          unoptimized
+        />
         <span>Opening Mindspace…</span>
       </div>
     </div>
@@ -119,7 +126,14 @@ export default function Entry() {
     return (
       <div className="app grid min-h-dvh place-items-center">
         <div className="flex flex-col items-center gap-3">
-          <Image src="/mindspace-192.png" width={48} height={48} alt="" className="rounded-xl" />
+          <Image
+            src="/mindspace-192.png"
+            width={48}
+            height={48}
+            alt=""
+            className="rounded-xl"
+            unoptimized
+          />
           <span>Preparing your space…</span>
         </div>
       </div>
@@ -134,6 +148,7 @@ export default function Entry() {
             height={48}
             alt=""
             className="mx-auto mb-5 rounded-xl"
+            unoptimized
           />
           <h1 className="mb-3">Your space is safe</h1>
           <p role="alert">{error}</p>
@@ -160,6 +175,7 @@ export default function Entry() {
             alt=""
             className="rounded-xl"
             priority
+            unoptimized
           />
           <span className="font-medium">Mindspace</span>
           <span className="ml-auto muted text-sm">A few steps · just for you</span>

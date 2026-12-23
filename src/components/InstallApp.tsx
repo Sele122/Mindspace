@@ -60,7 +60,14 @@ export default function InstallApp() {
   return (
     <section className="install-app">
       <div className="flex items-center gap-3">
-        <Image width={46} height={46} className="rounded-xl" src="/mindspace-192.png" alt="" />
+        <Image
+          width={46}
+          height={46}
+          className="rounded-xl"
+          src="/mindspace-192.png"
+          alt=""
+          unoptimized
+        />
         <div>
           <h2>{done ? 'Mindspace installed' : 'Install Mindspace'}</h2>
           <p>Open your notes from your home screen, even when you’re offline.</p>

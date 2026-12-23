@@ -73,7 +73,14 @@ export default function App() {
   ) : (
     <div className="app grid min-h-dvh place-items-center px-5">
       <div className="flex flex-col items-center gap-3 text-center">
-        <Image src="/mindspace-192.png" width={48} height={48} alt="" className="rounded-xl" />
+        <Image
+          src="/mindspace-192.png"
+          width={48}
+          height={48}
+          alt=""
+          className="rounded-xl"
+          unoptimized
+        />
         {failed ? (
           <>
             <p role="alert">We couldn’t open your saved notes. They haven’t been changed.</p>
@@ -269,7 +276,14 @@ function Workspace({ space, put }: { space: Space; put: (s: Space) => void }) {
       />
       <aside id="sidebar">
         <div className="brand">
-          <Image src="/mindspace-192.png" width={35} height={35} alt="" className="rounded-lg" />
+          <Image
+            src="/mindspace-192.png"
+            width={35}
+            height={35}
+            alt=""
+            className="rounded-lg"
+            unoptimized
+          />
           Mindspace
           <button className="mobile icon ml-auto" onClick={() => drawer(false)} aria-label="Close">
             <X />
@@ -381,6 +395,7 @@ function Workspace({ space, put }: { space: Space; put: (s: Space) => void }) {
             height={28}
             alt="Mindspace"
             className="workspace-logo rounded-lg"
+            unoptimized
           />
           <i />
           <button className="min-w-0 text-left sm:shrink-0" onClick={() => go(section)}>
