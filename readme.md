@@ -31,14 +31,14 @@ On **Home**, **Daily rediscovery** brings back an older note. **Your week in Min
 
 ### Explore notes with Companion
 
-Open **Companion** and select **Choose notes** to search by title or tag and filter by collection. It finds matching passages, recurring tags, and related notes locally; your notes are not sent to an AI service.
+Open **Companion** and select **Choose notes** to search by title or tag and filter by collection. **Local** mode searches notes in your browser. **AI** mode sends your prompt and up to 12 selected notes to Groq for an answer; avoid including sensitive notes when using AI.
 
 ## Devices, backups, and recovery
 
 Mindspace saves notes in the browser you’re using. **Before clearing browser data or switching devices, download a backup** from **Settings → Notes and backups**. Choose **Restore from file** to bring it back.
 
 - The first time you open the workspace, choose your name, focus collection, theme, and reading preferences. These settings and your notes are saved on this device. The public landing page is `/`; the workspace is `/app`.
-- Mindspace runs locally without any environment variables or external service keys.
+- Core Mindspace works locally without service keys. Optional Companion AI requires a server-only `GROQ_API_KEY`; set it in `.env.local` for development or Vercel **Project Settings → Environment Variables** for production. Never use the `NEXT_PUBLIC_` prefix.
 - Source images added to notes are resized and compressed to at most 300 KB before base64 encoding; animated GIF files must already be under 300 KB.
 - **Recovery:** Open **Earlier versions** in a note to revisit edits. Deleted notes stay in **Trash** for 30 days unless you permanently delete them sooner.
 - **Offline access:** Open Mindspace online first, then install it from **Settings** in a supported browser to keep writing offline. On a phone, look for **Add to Home Screen** in Safari or Chrome.

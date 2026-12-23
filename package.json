@@ -10,7 +10,7 @@
     "start": "next start",
     "format": "oxfmt",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test src/lib/snapshot.test.ts"
+    "test": "node --experimental-strip-types --test src/lib/snapshot.test.ts src/app/api/assistant/route.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",

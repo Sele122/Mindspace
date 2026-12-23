@@ -1,7 +1,8 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { get, set } from 'idb-keyval'
-import { ArrowLeft, ArrowRight, Check, Leaf, Moon, Sparkles, Sun } from 'lucide-react'
+import Image from 'next/image'
+import { ArrowLeft, ArrowRight, Check, Moon, Sparkles, Sun } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { workspaceKey } from '@/lib/access'
 import { colors, isTextSize, type Space, type TextSize } from './data'
@@ -131,9 +132,14 @@ export default function Entry() {
     >
       <main className="card w-full max-w-2xl p-6 sm:p-10">
         <div className="mb-8 flex items-center gap-3">
-          <span className="tile">
-            <Leaf />
-          </span>
+          <Image
+            src="/mindspace-192.png"
+            width={40}
+            height={40}
+            alt=""
+            className="rounded-xl"
+            priority
+          />
           <span className="font-medium">Mindspace</span>
           <span className="ml-auto muted text-sm">A few steps · just for you</span>
         </div>

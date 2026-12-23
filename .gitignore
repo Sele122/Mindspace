@@ -15,3 +15,5 @@ logs/
 *.db
 *.db-shm
 *.db-wal
+
+.vercel

@@ -255,7 +255,7 @@
       .recent,
       .side,
       .profile,
-      .selectWrap,
+      .select-wrap,
       .libraryItem:not(.gridItem),
       .field:is(button, select, label)
     ):not(:disabled, .selected, .active):hover {
@@ -559,10 +559,7 @@ header small svg {
     background-color var(--control-motion);
 }
 .capture:focus-within {
-  border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent),
-    var(--shadow);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
 }
 .capture textarea {
   display: block;
@@ -573,6 +570,20 @@ header small svg {
   line-height: 1.55;
   min-height: 54px;
 }
+.capture-compose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.25rem;
+  align-items: end;
+  gap: 0.5rem;
+}
+.capture-compose.full {
+  display: block;
+}
+.capture-submit {
+  grid-column: 2;
+  grid-row: 1;
+  margin-bottom: 0.25rem;
+}
 .capture i {
   margin: 0 3px;
 }
@@ -581,7 +592,7 @@ header small svg {
   border: 0;
   box-shadow: none;
 }
-.selectWrap {
+.select-wrap {
   display: flex;
   align-items: center;
   position: relative;
@@ -1598,6 +1609,14 @@ body:has(dialog[open], .app.drawer) {
     ) {
     font-size: max(1rem, 16px);
   }
+  .capture-compose {
+    grid-template-columns: minmax(0, 1fr) 2.75rem;
+  }
+  .capture-submit {
+    width: 2.75rem;
+    height: 2.75rem;
+    min-height: 2.75rem;
+  }
 }
 @media (max-width: 30rem) {
   header {
@@ -1619,7 +1638,7 @@ body:has(dialog[open], .app.drawer) {
   .capture > .muted {
     flex-wrap: wrap;
   }
-  .capture .selectWrap {
+  .capture .select-wrap {
     min-width: 0;
   }
   .capture .muted {
@@ -1627,23 +1646,29 @@ body:has(dialog[open], .app.drawer) {
   }
   .hero .capture > .muted {
     container-type: inline-size;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) repeat(3, 2.5rem);
+    gap: 0.25rem;
+  }
+  .hero .capture .collection-picker,
+  .hero .capture .collection-trigger {
+    width: 100%;
+    min-width: 0;
+  }
+  .hero .capture > .muted > .select-wrap + i {
+    display: none;
+  }
+  .hero .capture > .muted > .icon,
+  .hero .capture > .muted > label.icon {
+    width: 2.5rem;
+    height: 2.5rem;
   }
   @container (width < 18rem) {
-    .collection-trigger > svg:first-child,
-    .selectWrap + i {
+    .collection-trigger > svg:first-child {
       display: none;
     }
     .collection-trigger > span {
       max-width: calc(100cqi - 11.5rem);
-    }
-  }
-  /* At large text sizes, give the label a row rather than isolating Save. */
-  @container (width < 15.5rem) {
-    .selectWrap {
-      flex-basis: 100%;
-    }
-    .collection-trigger > span {
-      max-width: 100%;
     }
   }
 }
@@ -1657,7 +1682,7 @@ body:has(dialog[open], .app.drawer) {
 .insight,
 .graph,
 .note-check,
-.selectWrap,
+.select-wrap,
 .libraryItem:not(.gridItem),
 .field:not(button),
 a.primary,

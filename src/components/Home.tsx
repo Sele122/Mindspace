@@ -153,18 +153,30 @@ export function Capture({
           onChange={(e) => set(e.target.value)}
         />
       )}
-      <textarea
-        data-focus
-        ref={ref}
-        rows={full ? 5 : 2}
-        value={text}
-        placeholder="What’s on your mind?"
-        onChange={(e) => {
-          write(e.target.value)
-          e.target.style.height = 'auto'
-          e.target.style.height = Math.max(full ? 135 : 54, e.target.scrollHeight) + 'px'
-        }}
-      />
+      <div className={`capture-compose ${full ? 'full' : ''}`}>
+        <textarea
+          data-focus
+          ref={ref}
+          rows={full ? 5 : 2}
+          value={text}
+          placeholder="What’s on your mind?"
+          onChange={(e) => {
+            write(e.target.value)
+            e.target.style.height = 'auto'
+            e.target.style.height = Math.max(full ? 135 : 54, e.target.scrollHeight) + 'px'
+          }}
+        />
+        {!full && (
+          <button
+            className="primary send capture-submit"
+            disabled={pdf.startsWith('Reading')}
+            title="Save thought"
+            onClick={submit}
+          >
+            <ArrowUp size="1.3125rem" />
+          </button>
+        )}
+      </div>
       {extra && (
         <input
           className="w-full mb-3"
@@ -253,15 +265,17 @@ export function Capture({
             }}
           />
         </label>
-        <div className="ml-auto" />
-        <button
-          className={'primary ' + (!full ? 'send' : '')}
-          disabled={(full && !enabled) || pdf.startsWith('Reading')}
-          title="Save thought"
-          onClick={submit}
-        >
-          {full ? 'Save note' : <ArrowUp size="1.3125rem" />}
-        </button>
+        {full && <div className="ml-auto" />}
+        {full && (
+          <button
+            className="primary"
+            disabled={!enabled || pdf.startsWith('Reading')}
+            title="Save thought"
+            onClick={submit}
+          >
+            Save note
+          </button>
+        )}
       </div>
     </div>
   )
